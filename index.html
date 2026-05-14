@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>City Parking Game</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #1c1f26;
+  font-family: sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+/* HUD */
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+  background: rgba(0,0,0,0.4);
+  padding: 10px;
+  border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+🚗 City Parking<br>
+⏱ Time: <span id="time">0</span><br>
+🅿️ Level: <span id="level">1</span>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+/* ===== HUD ===== */
+const timeEl = document.getElementById("time");
+const levelEl = document.getElementById("level");
+
+/* ===== МАШИНА ===== */
+let car = {
+  x: 150,
+  y: 150,
+  angle: 0,
+  speed: 0
+};
+
+let keys = {};
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+/* ===== ГОРОД (СТЕНЫ) ===== */
+let walls = [
+  {x:300,y:100,w:200,h:40},
+  {x:600,y:300,w:40,h:300},
+  {x:200,y:500,w:300,h:40}
+];
+
+/* ===== ПАРКОВКА ===== */
+let parking = { x: 800, y: 500, w: 80, h: 120 };
+
+/* ===== ФИЗИКА МАШИНЫ ===== */
+function updateCar() {
+
+  if (keys["ArrowUp"] || keys["w"]) car.speed += 0.05;
+  if (keys["ArrowDown"] || keys["s"]) car.speed -= 0.05;
+
+  if (keys["ArrowLeft"] || keys["a"]) car.angle -= 0.05 * car.speed;
+  if (keys["ArrowRight"] || keys["d"]) car.angle += 0.05 * car.speed;
+
+  car.speed *= 0.97;
+
+  car.x += Math.sin(car.angle) * car.speed * 5;
+  car.y -= Math.cos(car.angle) * car.speed * 5;
+}
+
+/* ===== СТОЛКНОВЕНИЯ ===== */
+function checkWalls() {
+  walls.forEach(w => {
+    if (
+      car.x > w.x &&
+      car.x < w.x + w.w &&
+      car.y > w.y &&
+      car.y < w.y + w.h
+    ) {
+      car.speed *= -0.5; // отскок
+    }
+  });
+}
+
+/* ===== РИСОВКА ГОРОДА ===== */
+function drawCity() {
+
+  // фон дороги
+  ctx.fillStyle = "#2b2f3a";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // здания
+  walls.forEach(w => {
+    ctx.fillStyle = "#444";
+    ctx.fillRect(w.x,w.y,w.w,w.h);
+  });
+
+  // парковка
+  ctx.fillStyle = "rgba(0,255,0,0.2)";
+  ctx.fillRect(parking.x,parking.y,parking.w,parking.h);
+  ctx.strokeStyle = "lime";
+  ctx.strokeRect(parking.x,parking.y,parking.w,parking.h);
+}
+
+/* ===== МАШИНА ===== */
+function drawCar() {
+  ctx.save();
+  ctx.translate(car.x,car.y);
+  ctx.rotate(car.angle);
+
+  ctx.fillStyle = "red";
+  ctx.fillRect(-15,-25,30,50);
+
+  ctx.restore();
+}
+
+/* ===== ПРОВЕРКА ПАРКОВКИ ===== */
+function checkParking() {
+  if (
+    car.x > parking.x &&
+    car.x < parking.x + parking.w &&
+    car.y > parking.y &&
+    car.y < parking.y + parking.h &&
+    Math.abs(car.speed) < 0.3
+  ) {
+    alert("ПАРКОВКА УСПЕШНА 🅿️");
+    location.reload();
+  }
+}
+
+/* ===== ИГРА ===== */
+let time = 0;
+
+function loop() {
+
+  drawCity();
+  updateCar();
+  checkWalls();
+  drawCar();
+  checkParking();
+
+  time += 0.016;
+  timeEl.innerText = Math.floor(time);
+
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
